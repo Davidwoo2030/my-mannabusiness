@@ -94,6 +94,9 @@ td.tot{font-weight:800}
 <div class="band"><div class="wrap" id="app"><p class="empty">불러오는 중…</p></div></div>
 
 <script>
+window.addEventListener('error',function(e){var a=document.getElementById('app');if(a)a.innerHTML='<p class="empty" style="color:#c8371e"><b>화면 오류:</b> '+String(e.message||e).replace(/[&<>]/g,'')+'</p><p class="empty">이 화면을 캡처해서 평가표를 보낸 분께 전달해 주세요.</p>';});
+</script>
+<script>
 const BOOT = <?!= boot ?>;
 (function(){
 const ITEMS=BOOT.items, SHORT=BOOT.short;

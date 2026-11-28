@@ -51,6 +51,21 @@ function showLinks() {
 /* ---------- 웹앱 진입점 ---------- */
 
 function doGet(e) {
+  try {
+    return render_(e);
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return HtmlService.createHtmlOutput(
+      '<div style="font:16px/1.6 sans-serif;padding:24px;max-width:640px">' +
+      '<h2 style="margin:0 0 8px">평가표를 여는 중 문제가 생겼습니다</h2>' +
+      '<p style="color:#c8371e;font-weight:bold">' + msg + '</p>' +
+      '<p style="color:#555">이 화면을 캡처해서 평가표를 보낸 분께 전달해 주세요.</p></div>')
+      .setTitle(TITLE)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+}
+
+function render_(e) {
   const p = (e && e.parameter) || {};
   const ss = ss_();
   withLock_(() => ensureSetup_(ss));
