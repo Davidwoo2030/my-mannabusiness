@@ -24,14 +24,14 @@ const PROPS = PropertiesService.getScriptProperties();
 function setup() {
   const ss = ss_();
   withLock_(() => ensureSetup_(ss));
-  const url = ScriptApp.getService().getUrl();
   const lines = [
     '준비 완료',
     '결과 시트: ' + ss.getUrl(),
     "→ 결과 시트의 '시연자' 탭 A2부터 시연자 이름을 한 줄에 한 명씩 적으세요.",
-    url ? '평가 링크 (카톡 공유용): ' + url : '→ 다음: 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)',
-    url ? '관리자 집계 링크 (본인만): ' + adminUrl_(url) : ''
-  ].filter(Boolean);
+    '→ 다음: 배포 > 새 배포(또는 배포 관리 > 새 버전) > 웹 앱 (실행: 나, 액세스: 모든 사용자)',
+    "→ 배포 창에 나오는 /exec 로 끝나는 웹 앱 URL이 카톡 공유용 링크입니다. 한 번 열면 결과 시트 '설정' 탭에 관리자 링크가 채워집니다.",
+    '관리자 키: ' + adminKey_() + '  (관리자 링크 = 웹 앱 URL + ?view=result&key=' + adminKey_() + ')'
+  ];
   console.log(lines.join('\n'));
   alert_('준비 완료', lines.slice(1).join('\n\n'));
 }
@@ -39,9 +39,9 @@ function setup() {
 function showLinks() {
   const ss = ss_();
   const url = ScriptApp.getService().getUrl();
-  const text = '결과 시트: ' + ss.getUrl() + '\n\n' + (url
+  const text = '결과 시트: ' + ss.getUrl() + '\n\n' + (url && /\/exec$/.test(url)
     ? '카톡 공유용 평가 링크:\n' + url + '\n\n관리자 집계 링크 (본인만 보관):\n' + adminUrl_(url)
-    : '아직 웹 앱으로 배포되지 않았습니다. 배포 > 새 배포 > 웹 앱으로 배포하세요.');
+    : "배포 > 배포 관리에 나오는 /exec 로 끝나는 웹 앱 URL이 카톡 공유용 링크입니다.\n(/dev 링크는 본인만 열 수 있는 테스트용입니다.)\n관리자 링크 = 웹 앱 URL + ?view=result&key=" + adminKey_());
   console.log(text);
   alert_('공유 링크', text);
 }
