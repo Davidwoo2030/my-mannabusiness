@@ -85,7 +85,8 @@ function render_(e) {
   withLock_(() => ensureSetup_(ss));
   const url = ScriptApp.getService().getUrl() || '';
   if (url) updateLinks_(ss, url);
-  const t = HtmlService.createTemplateFromFile('Index');
+  let t;
+  try { t = HtmlService.createTemplateFromFile('Index'); } catch (err) { t = HtmlService.createTemplateFromFile('index'); }
   t.boot = JSON.stringify({
     view: p.view === 'result' ? 'result' : 'form',
     p: clean_(p.p, 40),
