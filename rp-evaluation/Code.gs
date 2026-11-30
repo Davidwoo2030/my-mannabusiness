@@ -19,33 +19,47 @@ const NCOL = 15; // A 제출시각, B 시연자, C 평가자, D~M 항목 1~10, N
 const RESP_HEAD = ['제출시각', '시연자', '평가자'].concat(ITEMS.map((t, i) => (i + 1) + '. ' + t), ['합계', '코멘트']);
 const PROPS = PropertiesService.getScriptProperties();
 
-/* ---------- 시트 메뉴 ---------- */
-
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu('RP 평가')
-    .addItem('시트 준비하기', 'setup')
-    .addItem('공유 링크 보기', 'showLinks')
-    .addToUi();
-}
+/* ---------- 처음 한 번 실행: 편집기 위쪽 [실행] 버튼 ---------- */
 
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  PROPS.setProperty('SSID', ss.getId());
+  const ss = ss_();
   withLock_(() => ensureSetup_(ss));
-  SpreadsheetApp.getUi().alert(
+  const url = ScriptApp.getService().getUrl();
+  const lines = [
     '준비 완료',
-    "'시연자' 탭 A2부터 시연자 이름을 한 줄에 한 명씩 적은 뒤,\n" +
-    '배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)으로 배포하세요.',
-    SpreadsheetApp.getUi().ButtonSet.OK);
+    '결과 시트: ' + ss.getUrl(),
+    "→ 결과 시트의 '시연자' 탭 A2부터 시연자 이름을 한 줄에 한 명씩 적으세요.",
+    url ? '평가 링크 (카톡 공유용): ' + url : '→ 다음: 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)',
+    url ? '관리자 집계 링크 (본인만): ' + adminUrl_(url) : ''
+  ].filter(Boolean);
+  console.log(lines.join('\n'));
+  alert_('준비 완료', lines.slice(1).join('\n\n'));
 }
 
 function showLinks() {
+  const ss = ss_();
   const url = ScriptApp.getService().getUrl();
-  const ui = SpreadsheetApp.getUi();
-  if (!url) { ui.alert('아직 웹 앱으로 배포되지 않았습니다. 배포 > 새 배포 > 웹 앱으로 배포하세요.'); return; }
-  ui.alert('공유 링크',
-    '카톡 공유용 평가 링크:\n' + url + '\n\n관리자 집계 링크 (본인만 보관):\n' + adminUrl_(url),
-    ui.ButtonSet.OK);
+  const text = '결과 시트: ' + ss.getUrl() + '\n\n' + (url
+    ? '카톡 공유용 평가 링크:\n' + url + '\n\n관리자 집계 링크 (본인만 보관):\n' + adminUrl_(url)
+    : '아직 웹 앱으로 배포되지 않았습니다. 배포 > 새 배포 > 웹 앱으로 배포하세요.');
+  console.log(text);
+  alert_('공유 링크', text);
+}
+
+/* ---------- 시트 메뉴 (시트에 연결된 경우에만 보입니다) ---------- */
+
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi().createMenu('RP 평가')
+      .addItem('시트 준비하기', 'setup')
+      .addItem('공유 링크 보기', 'showLinks')
+      .addToUi();
+  } catch (e) { /* 편집기에서 실행하면 메뉴를 만들 화면이 없어 건너뜁니다 */ }
+}
+
+// 시트 화면이 있으면 안내창을, 없으면(편집기에서 실행) 실행 로그만 남깁니다.
+function alert_(title, text) {
+  try { SpreadsheetApp.getUi().alert(title, text, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* 실행 로그 참고 */ }
 }
 
 /* ---------- 웹앱 진입점 ---------- */
@@ -132,11 +146,15 @@ function getResults(key) {
 
 /* ---------- 내부 도우미 ---------- */
 
+// 결과를 모을 스프레드시트: 연결된 시트가 있으면 그 시트, 없으면 새로 만듭니다.
 function ss_() {
   const id = PROPS.getProperty('SSID');
-  if (id) return SpreadsheetApp.openById(id);
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error('스프레드시트를 찾을 수 없습니다. 시트 메뉴 RP 평가 > 시트 준비하기를 먼저 실행하세요.');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) { /* 지워진 시트면 아래에서 다시 정합니다 */ }
+  }
+  let ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { ss = null; }
+  if (!ss) ss = SpreadsheetApp.create('유통 RP 평가 결과');
   PROPS.setProperty('SSID', ss.getId());
   return ss;
 }
